@@ -16,12 +16,13 @@
 #include <sys/socket.h>
 #include <sys/un.h>
 
-ssize_t try_write(int dst, uint8_t *src, size_t nbytes) {
+size_t try_write(int dst, const uint8_t *src, size_t nbytes) {
     assert(src);
 
     int tries = 0;
     int max_tries = 10;
     int to_write = nbytes;
+    size_t total_bytes_written = 0;
     ssize_t bytes_written = 0;
 
     /* don't write 0 bytes (implementation-defined) */
@@ -33,6 +34,7 @@ ssize_t try_write(int dst, uint8_t *src, size_t nbytes) {
         bytes_written = write(dst, src, to_write);
 
         if (bytes_written != -1) {
+            total_bytes_written += bytes_written;
             src += bytes_written;
             to_write -= bytes_written;
 
@@ -50,7 +52,37 @@ ssize_t try_write(int dst, uint8_t *src, size_t nbytes) {
         pollfd(dst, POLLOUT, 2);
     }  // while write
 
-    return bytes_written;
+    return total_bytes_written;
+}
+
+// Keep trying to write all of nbytes, stopping as soon as write
+// returns -1.
+// This function is meant to specifically only handle partial writes
+// (write() returns 0 or a positive value less than expected);
+// however, unlike try_write, it stops as soon as it gets EAGAIN or
+// EWOULDBLOCK and does not persist.
+size_t write_until_err(int dst, uint8_t *src, size_t nbytes) {
+    assert(src);
+
+    int to_write = nbytes;
+    ssize_t bytes_written = 0;
+    size_t total_bytes_written = 0;
+
+    /* don't write 0 bytes (implementation-defined) */
+    while (to_write > 0) {
+        bytes_written = write(dst, src, to_write);
+
+        // We stop on ANY error, including EAGAIN/EWOULDBLOCK.
+        if (bytes_written == -1) {
+            break;
+        }
+
+        total_bytes_written += bytes_written;
+        src += bytes_written;
+        to_write -= bytes_written;
+    }  // while write
+
+    return total_bytes_written;
 }
 
 ssize_t try_read(int src, uint8_t *buff, size_t buffsz) {
@@ -241,7 +273,7 @@ struct result make_client_uds(const char *server_path,
 // data.
 struct result send_msg_with_fd(int uds_dst_fd,
                                int fd,
-                               uint8_t *msg,
+                               const uint8_t *msg,
                                size_t msgsz,
                                bool blocking,
                                size_t *num_bytes_written,
@@ -282,7 +314,7 @@ struct result send_msg_with_fd(int uds_dst_fd,
 
     // specify the user data to send.
     struct iovec iov;
-    iov.iov_base = msg;
+    iov.iov_base = (void *)msg;
     iov.iov_len = msgsz;
     msgh.msg_iov = &iov;
     msgh.msg_iovlen = 1;  // a single iovec

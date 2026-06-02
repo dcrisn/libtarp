@@ -6,8 +6,8 @@ extern "C" {
 
 #include <stdint.h>
 #include <stdlib.h>
-#include <sys/un.h>
 #include <sys/types.h>
+#include <sys/un.h>
 
 #include <tarp/common.h>
 
@@ -65,12 +65,11 @@ struct result make_client_uds(const char *server_path,
 // the message to. NOTE: this may only be specified for SOCK_DGRAM sockets.
 struct result send_msg_with_fd(int uds_dst_fd,
                                int fd,
-                               uint8_t *msg,
+                               const uint8_t *msg,
                                size_t msgsz,
                                bool blocking,
                                size_t *num_bytes_written,
-                               struct sockaddr_un *dst
-                               );
+                               struct sockaddr_un *dst);
 
 // Try to read buffsz bytes into buff from the file descriptor uds_fd.
 //
@@ -119,9 +118,21 @@ struct result receive_msg_with_fd(int uds_fd,
  * are probably more significant issues with the system anyway.
  *
  * <-- return
- *     the number of bytes written.
+ *     the total number of bytes written.
  */
-ssize_t try_write(int dst, uint8_t *src, size_t nbytes);
+size_t try_write(int dst, const uint8_t *src, size_t nbytes);
+
+// Keep trying to write all of nbytes, stopping as soon as write
+// returns -1.
+// This function is meant to specifically only handle partial writes
+// (write() returns 0 or a positive value less than expected);
+// however, unlike try_write, it stops as soon as it gets EAGAIN or
+// EWOULDBLOCK and does not persist.
+//
+// <-- return
+//     the total number of bytes written. If < nbytes, it means write 
+//     returned -1, and hence errno set.
+size_t write_until_err(int dst, uint8_t *src, size_t nbytes);
 
 /*
  * Try to read buffsz bytes into buff from the file descriptor src.
