@@ -10,6 +10,7 @@
 
 extern "C" {
 #include <fcntl.h>
+#include <sys/ioctl.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
@@ -207,6 +208,19 @@ std::vector<std::uint8_t> get_random_bytes(unsigned num) {
     return bytes;
 }
 
+std::vector<std::uint8_t> get_byte_range(std::uint8_t low, std::uint8_t high) {
+    if (high < low) {
+        return {};
+    }
+    std::vector<std::uint8_t> bytes;
+    bytes.reserve(high - low + 1);
+    std::uint32_t end = high + 1;
+    for (std::uint8_t i = low; i < end; ++i) {
+        bytes.push_back(i);
+    }
+    return bytes;
+}
+
 std::vector<std::uint8_t> get_cycling_bytes(unsigned num) {
     std::vector<std::uint8_t> bytes;
     for (unsigned i = 0; i < num; ++i) {
@@ -259,6 +273,17 @@ make_unique_file(const std::string &dirpath,
     close(ret);
     path.assign(buff.data());
     return {path, ""};
+}
+
+std::pair<std::size_t, std::string> bytes_pending(int pipe_fd) {
+    std::size_t nbytes = 0;
+    int rc = ioctl(pipe_fd, FIONREAD, &nbytes);
+    if (rc == -1) {
+        std::string e = "ioctl error: "s + strerror(errno);
+        return {0, std::move(e)};
+    }
+
+    return {nbytes, ""};
 }
 
 }  // namespace io

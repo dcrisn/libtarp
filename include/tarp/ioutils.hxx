@@ -58,6 +58,9 @@ void print(std::format_string<msg...> fmt, msg &&...vargs) {
 }
 #endif
 
+// Return the number of bytes waiting to be read in the pipe
+std::pair<std::size_t, std::string> bytes_pending(int pipe_fd);
+
 // Create the file on the specified path if it does not exist.
 // The permissions will be as specified by fopen()
 // (umask applied to 0666).
@@ -104,8 +107,12 @@ bool generate_file_random_bytes(const std::string &abspath,
 std::vector<std::uint8_t> get_random_bytes(unsigned num);
 
 // Get a vector with NUM bytes, with each byte being i
-// in 0..255; when 255 is reached, we wrap around.
+// in [0..255], wrapping around every time 255 is reached;
 std::vector<std::uint8_t> get_cycling_bytes(unsigned num);
+
+// Get a vector of high+1-low bytes, where each byte has the value
+// [low, low+1, .. high]
+std::vector<std::uint8_t> get_byte_range(std::uint8_t low, std::uint8_t high);
 
 // Get a vector of n bytes, with each element == byte.
 std::vector<std::uint8_t> repeat(std::uint8_t byte, unsigned n);
