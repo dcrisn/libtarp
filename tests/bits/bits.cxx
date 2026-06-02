@@ -74,7 +74,7 @@ void check_basics() {
     CHECK(get_masked_bits<std::size_t>(val, 0x7ffffffe, 0) == 0);
 
     // and check the msb and lsb remain set
-    CHECK(((val & 0x80000000) >> 31) == 0);
+    CHECK(((val & 0x80000000) >> 31) == 1);
     CHECK(get_masked_bits<std::size_t>(val, 0x1, 31) == 1);
     CHECK(((val & 0x60000000) >> 29) == 0);
     CHECK(get_masked_bits<std::size_t>(val, 0x3, 29) == 0);

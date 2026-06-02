@@ -155,12 +155,12 @@ constexpr T set_bits(T target, T mask, T shift, value_t value) {
     return target;
 }
 
-// Set 0x1 << shift in the target.
+// Set bit << shift in the target to 1 (on=true) or 0 (on=false).
 // Return the updated TARGET.
 template<typename T>
-constexpr T set_bit(T target, T shift) {
+constexpr T set_bit(T target, T shift, bool on) {
     target &= ~(0x1 << shift);
-    target |= (0x1 << shift);
+    target |= ((on ? 0x1 : 0x0) << shift);
     return target;
 }
 
