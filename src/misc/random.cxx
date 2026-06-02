@@ -1,6 +1,7 @@
+#include <tarp/random.hxx>
+
 #include <cstring>
 #include <sys/types.h>
-#include <tarp/random.hxx>
 
 #include <cerrno>
 #include <vector>

@@ -1,9 +1,17 @@
 #pragma once
 
 #include <algorithm>
+#include <cerrno>
 #include <cmath>
+#include <cstring>
 #include <random>
 #include <stdexcept>
+#include <string>
+#include <type_traits>
+
+extern "C" {
+#include <sys/random.h>
+}
 
 namespace tarp {
 namespace random {
@@ -38,6 +46,12 @@ inline bool toss(float likelihood_of_true = 0.5) {
     }
 
     return std::bernoulli_distribution(P)(detail::get_engine());
+}
+
+// Return true or false, always with likelihood 0.5.
+// It does not involve floats, so it is faster than toss().
+inline bool fairtoss() {
+    return std::uniform_int_distribution<int>(0, 1)(detail::get_engine());
 }
 
 // Pick from range [min, max].
@@ -445,6 +459,39 @@ public:
 // For example, by reading from /dev/urandom.
 std::vector<std::uint8_t> get_secure_random_bytes(std::size_t n,
                                                   std::string *e);
+
+// Get a cryptographically secure random integral value.
+template<typename T>
+constexpr inline T get_secure_random_value() {
+    static_assert(std::is_integral_v<T>);
+    std::uint8_t buff[sizeof(T)];
+
+    // const std::uint32_t flags = GRND_NONBLOCK;
+    // Do wait for initialization to reliably get the bytes.
+    const std::uint32_t flags = 0;
+
+    ssize_t ret = getrandom(buff, sizeof(T), flags);
+
+    if (ret < 0) {
+        throw std::runtime_error("failed to get secure random value of size " +
+                                 std::to_string(sizeof(T)) + ": " +
+                                 strerror(errno));
+    }
+
+    // should never hapen; in particular, calling getrandom()
+    // to get fewer than 256 bytes will not be interrupted by signals.
+    else if (ret < static_cast<ssize_t>(sizeof(T))) {
+        throw std::runtime_error(
+          "unexpected partial bytes in get_secure_random_value()");
+    }
+
+    static_assert(sizeof(T) < 256,
+                  "unexpected size; exceed 256 getrandom() limit");
+
+    T value = 0;
+    std::memcpy(&value, buff, sizeof(value));
+    return value;
+}
 
 }  // namespace random
 };  // namespace tarp
