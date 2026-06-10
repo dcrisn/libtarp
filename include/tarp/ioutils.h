@@ -1,15 +1,16 @@
 #pragma once
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 #include <stdint.h>
 #include <stdlib.h>
 #include <sys/types.h>
 #include <sys/un.h>
 
 #include <tarp/common.h>
+
+#ifdef __cplusplus
+namespace tarp {
+extern "C" {
+#endif
 
 /*
  * Wrapper around the poll() system call for waiting on a single descriptor.
@@ -71,6 +72,15 @@ struct result send_msg_with_fd(int uds_dst_fd,
                                size_t *num_bytes_written,
                                struct sockaddr_un *dst);
 
+struct result send_msg_with_fds(int uds_dst_fd,
+                                int *fd,
+                                uint8_t num_fds,
+                                const uint8_t *msg,
+                                size_t msgsz,
+                                bool blocking,
+                                size_t *num_bytes_written,
+                                struct sockaddr_un *dst);
+
 // Try to read buffsz bytes into buff from the file descriptor uds_fd.
 //
 // If fewer bytes than min_bytes_to_read are read and blocking=true, then the
@@ -96,6 +106,16 @@ struct result receive_msg_with_fd(int uds_fd,
                                   bool blocking,
                                   size_t *num_bytes_read,
                                   struct sockaddr_un **src);
+
+struct result receive_msg_with_fds(int uds_fd,
+                                   int *fd,
+                                   uint8_t num_fds,
+                                   uint8_t *buff,
+                                   size_t buffsz,
+                                   size_t min_bytes_to_read,
+                                   bool blocking,
+                                   size_t *num_bytes_read,
+                                   struct sockaddr_un **src);
 
 /*
  * Try to write nbytes from the src buffer to the dst descriptor.
@@ -130,7 +150,7 @@ size_t try_write(int dst, const uint8_t *src, size_t nbytes);
 // EWOULDBLOCK and does not persist.
 //
 // <-- return
-//     the total number of bytes written. If < nbytes, it means write 
+//     the total number of bytes written. If < nbytes, it means write
 //     returned -1, and hence errno set.
 size_t write_until_err(int dst, uint8_t *src, size_t nbytes);
 
@@ -176,4 +196,5 @@ struct pumped pump(int src, int dst, uint8_t *buff, size_t buffsz);
 
 #ifdef __cplusplus
 } /* extern "C" */
+} /* namespace tarp */
 #endif
