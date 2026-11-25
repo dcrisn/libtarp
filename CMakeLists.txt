@@ -102,7 +102,7 @@ endif()
 
 # set language standard
 set(CMAKE_C_STANDARD 11)
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 
 # throw an error if standard not implemented instead of trying to compile
 # with older standard.
