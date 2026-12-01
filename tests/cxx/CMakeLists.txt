@@ -65,6 +65,11 @@ add_executable(random
 )
 CONFIGURE_TARGET(random)
 
+add_executable(range
+    range/tests.cxx
+)
+CONFIGURE_TARGET(range)
+
 add_executable(callback
     callback/main.cxx
 )
