@@ -9,25 +9,10 @@ MACRO(CONFIGURE_TARGET tgname)
     )
 ENDMACRO()
 
-add_executable(c_event_example
-    c_event_example.c
-)
-CONFIGURE_TARGET(c_event_example)
-
-add_executable(cxx_event_example
-    cxx_event_example.cxx
-)
-CONFIGURE_TARGET(cxx_event_example)
-
 add_executable(heap_dll_example
     heap_dll_example.c
 )
 CONFIGURE_TARGET(heap_dll_example)
-
-add_executable(iniparse_example
-    iniparse.c
-)
-CONFIGURE_TARGET(iniparse_example)
 
 add_executable(uds-fdpass-server
     ./unix-domain-socket-fd-passing/server.c

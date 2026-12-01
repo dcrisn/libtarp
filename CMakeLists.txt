@@ -172,7 +172,6 @@ add_library(libtarp_objects OBJECT
     src/mods/heap/implicit.c
     src/mods/staq/staq.c
     src/mods/vector/vector.c
-    src/parsers/iniparse.c
 )
 
 set_target_properties(libtarp_objects PROPERTIES
